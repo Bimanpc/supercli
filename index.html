@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI LLM Total Crypto Web CLI & CURL App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1a1a2e;
+            color: #eee;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 { 
+            text-align: center; 
+            color: #6d4aff; 
+            margin-bottom: 30px;
+            font-size: 1.5em;
+        }
+        
+        /* Layout Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 1200px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+        
+        /* Panel Styles */
+        .panel {
+            background: #16213e;
+            border: 1px solid #6d4aff;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 300px;
+        }
+        
+        .panel-title {
+            color: #6d4aff;
+            font-weight: bold;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #6d4aff;
+            padding-bottom: 10px;
+        }
+        
+        /* Form Elements */
+        label {
+            display: block;
+            margin: 10px 0 5px;
+            color: #aaa;
+            font-size: 0.9em;
+        }
+        
+        input[type="text"],
+        input[type="password"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 10px;
+            background: #0f0f23;
+            border: 1px solid #444;
+            color: #fff;
+            font-family: inherit;
+            border-radius: 4px;
+            margin-bottom: 5px;
+        }
+        
+        textarea {
+            resize: vertical;
+            height: 150px;
+        }
+        
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #6d4aff;
+        }
+        
+        /* Buttons */
+        button {
+            background: #6d4aff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: inherit;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            background: #573ce4;
+        }
+        
+        button.secondary {
+            background: #333;
+        }
+        
+        /* Output Areas */
+        .output {
+            background: #0f0f23;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 15px;
+            min-height: 100px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 0.9em;
+        }
+        
+        .curl-output {
+            color: #0f0;
+        }
+        
+        .crypto-data {
+            color: #ffd700;
+        }
+        
+        .llm-response {
+            color: #0ff;
+        }
+        
+        /* Tabs */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #6d4aff;
+            margin-bottom: 15px;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            background: #1a1a2e;
+            border: none;
+            color: #aaa;
+        }
+        
+        .tab.active {
+            background: #6d4aff;
+            color: white;
+        }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        /* Status Indicators */
+        .status {
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            display: inline-block;
+            margin-left: 10px;
+        }
+        
+        .status-ok { background: #2ecc71; color: black; }
+        .status-error { background: #e74c3c; color: white; }
+        .status-pending { background: #f39c12; color: black; }
+        
+        /* Copy Button */
+        .copy-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            padding: 5px 10px;
+            font-size: 0.8em;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🔐 AI LLM Total Crypto Web CLI & CURL Application</h1>
+    
+    <!-- Configuration Section -->
+    <div class="panel">
+        <div class="panel-title">⚙️ API Configuration</div>
+        
+        <label>API Endpoint:</label>
+        <input type="text" id="apiEndpoint" placeholder="https://api.example.com/v1" value="https://api.llm-crypto.service/v1">
+        
+        <label>API Key:</label>
+        <input type="password" id="apiKey" placeholder="Enter your API key">
+        
+        <label>Select Service:</label>
+        <select id="serviceSelect">
+            <option value="llm">LLM Chat API</option>
+            <option value="crypto-price">Crypto Price Feed</option>
+            <option value="wallet-balance">Wallet Balance</option>
+            <option value="transaction">Transaction History</option>
+            <option value="trade">Execute Trade</option>
+        </select>
+    </div>
+    
+    <br><br>
+    
+    <div class="grid">
+        <!-- CLI Command Generator -->
+        <div class="panel">
+            <div class="panel-title">💻 CLI / cURL Command Generator</div>
+            
+            <div class="tabs">
+                <button class="tab active" data-tab="bash">Bash</button>
+                <button class="tab" data-tab="javascript">JavaScript Fetch</button>
+                <button class="tab" data-tab="python">Python Requests</button>
+            </div>
+            
+            <textarea id="cliRequest" placeholder='{"method": "POST", "endpoint": "/chat", "payload": {"prompt": "Hello"}}'>
+{
+  "method": "POST",
+  "endpoint": "/chat",
+  "payload": {
+    "model": "gpt-4",
+    "messages": [{"role": "user", "content": "What's BTC price?"}]
+  }
+}</textarea>
+            
+            <button onclick="generateCurl()">Generate cURL</button>
+            <button onclick="generateFetch()" class="secondary">Generate Fetch</button>
+            <button onclick="executeFromCli()" class="secondary">▶ Execute</button>
+            
+            <div class="output curl-output" id="curlOutput">
+                # Your cURL command will appear here...
+            </div>
+            
+            <button onclick="copyToClipboard('curlOutput')" class="secondary">📋 Copy Command</button>
+        </div>
+        
+        <!-- Live Data Display -->
+        <div class="panel">
+            <div class="panel-title">📊 Live Crypto Data</div>
+            
+            <table style="width: 100%; margin-bottom: 15px;">
+                <tr><th>Coin</th><th>Price</th><th>24h Change</th></tr>
+                <tr><td>BTC</td><td id="btcPrice">$--.--</td><td id="btcChange" class="status status-pending">Loading...</td></tr>
+                <tr><td>ETH</td><td id="ethPrice">$--.--</td><td id="ethChange" class="status status-pending">Loading...</td></tr>
+                <tr><td>SOL</td><td id="solPrice">$--.--</td><td id="solChange" class="status status-pending">Loading...</td></tr>
+            </table>
+            
+            <button onclick="fetchCryptoPrices()">Refresh Prices</button>
+            <button onclick="toggleAutoRefresh()" class="secondary" id="autoBtn">Auto-refresh: OFF</button>
+            
+            <div class="output crypto-data" id="rawCryptoOutput"></div>
+        </div>
+        
+        <!-- LLM Interaction -->
+        <div class="panel">
+            <div class="panel-title">🤖 LLM Chat Interface</div>
+            
+            <textarea id="llmInput" placeholder="Ask the AI assistant..." style="height: 80px;">Analyze Bitcoin market trends</textarea>
+            
+            <button onclick="sendMessageWithLLM()">Send Message</button>
+            <button onclick="clearChat()" class="secondary">Clear</button>
+            
+            <div class="output llm-response" id="llmOutput">
+                Waiting for input...
+            </div>
+        </div>
+    </div>
+    
+    <br>
+    
+    <!-- Transaction Builder -->
+    <div class="panel">
+        <div class="panel-title">₿ Transaction Builder & Wallet Actions</div>
+        
+        <div class="grid" style="margin-bottom: 15px;">
+            <div>
+                <label>From Address:</label>
+                <input type="text" id="fromAddress" placeholder="0x...">
+            </div>
+            <div>
+                <label>To Address:</label>
+                <input type="text" id="toAddress" placeholder="0x...">
+            </div>
+            <div>
+                <label>Amount (ETH):</label>
+                <input type="number" id="amount" placeholder="0.0">
+            </div>
+            <div>
+                <label>Gas Limit:</label>
+                <input type="number" id="gasLimit" value="21000">
+            </div>
+            <div>
+                <label>Gas Price (Gwei):</label>
+                <input type="number" id="gasPrice" value="20">
+            </div>
+            <div>
+                <label>Action:</label>
+                <select id="txAction">
+                    <option value="transfer">Transfer ETH</option>
+                    <option value="token">Token Transfer</option>
+                    <option value="approve">Approve Contract</option>
+                </select>
+            </div>
+        </div>
+        
+        <button onclick="buildTransaction()">Build Transaction</button>
+        <button onclick="signAndBroadcast()" class="secondary">Sign & Broadcast</button>
+        <button onclick="simulateTx()" class="secondary">Simulate</button>
+        
+        <div class="output" id="txOutput">Transaction JSON will appear here...</div>
+    </div>
+    
+    <br>
+    
+    <!-- Request Log -->
+    <div class="panel">
+        <div class="panel-title">📝 Request/Response Log</div>
+        <div class="output" id="requestLog">All requests will be logged here for debugging...</div>
+    </div>
+</div>
+
+<script>
+// ==================== STATE MANAGEMENT ====================
+let autoRefreshInterval = null;
+let apiHistory = [];
+
+// ==================== TAB SWITCHING ====================
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+    });
+});
+
+// ==================== cURL GENERATION ====================
+function generateCurl() {
+    const endpoint = document.getElementById('apiEndpoint').value;
+    const apiKey = document.getElementById('apiKey').value;
+    const requestData = JSON.parse(document.getElementById('cliRequest').value || '{}');
+    
+    const method = requestData.method || 'POST';
+    const path = requestData.endpoint || '/v1/chat/completions';
+    
+    let cmd = `curl -X ${method}`;
+    cmd += `\n  -H "Content-Type: application/json"`;
+    cmd += `${apiKey ? `\n  -H "Authorization: Bearer ${apiKey}"` : ''}`;
+    cmd += `\n  -d '${JSON.stringify(requestData.payload || {}) // Escape quotes properly}'`;
+    cmd += `\n  "${endpoint}${path}"`;
+    
+    document.getElementById('curlOutput').textContent = cmd;
+    logRequest(cmd);
+}
+
+// ==================== FETCH GENERATION ====================
+function generateFetch() {
+    const endpoint = document.getElementById('apiEndpoint').value;
+    const apiKey = document.getElementById('apiKey').value;
+    const requestData = JSON.parse(document.getElementById('cliRequest').value || '{}');
+    
+    const method = requestData.method || 'POST';
+    const path = requestData.endpoint || '/v1/chat/completions';
+    
+    const jsCode = `
+const response = await fetch('${endpoint}${path}', {
+    method: '${method.toUpperCase()}',
+    headers: {
+        'Content-Type': 'application/json'${apiKey ? `,\n        'Authorization': 'Bearer ${apiKey}'` : ''}
+    },
+    body: JSON.stringify(${JSON.stringify(requestData.payload || {}, null, 4)})
+});
+
+const data = await response.json();
+console.log(data);
+    `.trim();
+    
+    document.getElementById('curlOutput').textContent = jsCode;
+    logRequest(jsCode);
+}
+
+// ==================== EXECUTE FROM CLI ====================
+async function executeFromCli() {
+    try {
+        const requestData = JSON.parse(document.getElementById('cliRequest').value || '{}');
+        const endpoint = document.getElementById('apiEndpoint').value;
+        const apiKey = document.getElementById('apiKey').value;
+        
+        const startMsg = `[EXECUTING] ${new Date().toISOString()}`;
+        logRequest(startMsg + '\n' + JSON.stringify(requestData, null, 2));
+        
+        const response = await fetch(`${endpoint}${requestData.endpoint}`, {
+            method: requestData.method,
+            headers: {
+                'Content-Type': 'application/json',
+                ...(apiKey && {'Authorization': `Bearer ${apiKey}`})
+            },
+            body: JSON.stringify(requestData.payload)
+        });
+        
+        const data = await response.text();
+        document.getElementById('curlOutput').textContent = data;
+        
+        logRequest(`[RESPONSE]\nStatus: ${response.status}\n\n${data.substring(0, 500)}...`);
+    } catch (err) {
+        document.getElementById('curlOutput').textContent = `ERROR: ${err.message}`;
+        logRequest(`[ERROR] ${err.message}`);
+    }
+}
+
+// ==================== COPY TO CLIPBOARD ====================
+function copyToClipboard(elementId) {
+    const element = document.getElementById(elementId);
+    navigator.clipboard.writeText(element.textContent)
+        .then(() => alert('Copied to clipboard!'))
+        .catch(err => console.error('Copy failed:', err));
+}
+
+// ==================== CRYPTO PRICES ====================
+async function fetchCryptoPrices() {
+    try {
+        // Using CoinGecko public API (no auth required for basic endpoints)
+        const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true');
+        const data = await response.json();
+        
+        updateCryptoDisplay(data);
+        document.getElementById('rawCryptoOutput').textContent = JSON.stringify(data, null, 2);
+    } catch (err) {
+        document.getElementById('rawCryptoOutput').textContent = `Error fetching prices: ${err.message}`;
+    }
+}
+
+function updateCryptoDisplay(data) {
+    if (data.bitcoin) {
+        document.getElementById('btcPrice').textContent = `$${data.bitcoin.usd.toLocaleString()}`;
+        document.getElementById('btcChange').textContent = `${data.bitcoin.usd_24h_change.toFixed(2)}%`;
+        document.getElementById('btcChange').className = data.bitcoin.usd_24h_change >= 0 ? 
+            'status status-ok' : 'status status-error';
+    }
+    
+    if (data.ethereum) {
+        document.getElementById('ethPrice').textContent = `$${data.ethereum.usd.toLocaleString()}`;
+        document.getElementById('ethChange').textContent = `${data.ethereum.usd_24h_change.toFixed(2)}%`;
+        document.getElementById('ethChange').className = data.ethereum.usd_24h_change >= 0 ? 
+            'status status-ok' : 'status status-error';
+    }
+    
+    if (data.solana) {
+        document.getElementById('solPrice').textContent = `$${data.solana.usd.toLocaleString()}`;
+        document.getElementById('solChange').textContent = `${data.solana.usd_24h_change.toFixed(2)}%`;
+        document.getElementById('solChange').className = data.solana.usd_24h_change >= 0 ? 
+            'status status-ok' : 'status status-error';
+    }
+}
+
+function toggleAutoRefresh() {
+    if (autoRefreshInterval) {
+        clearInterval(autoRefreshInterval);
+        autoRefreshInterval = null;
+        document.getElementById('autoBtn').textContent = 'Auto-refresh: OFF';
+    } else {
+        fetchCryptoPrices();
+        autoRefreshInterval = setInterval(fetchCryptoPrices, 60000);
+        document.getElementById('autoBtn').textContent = 'Auto-refresh: ON';
+    }
+}
+
+// ==================== LLM MESSAGING ====================
+async function sendMessageWithLLM() {
+    const prompt = document.getElementById('llmInput').value;
+    if (!prompt.trim()) return;
+    
+    try {
+        logRequest(`[LLM REQUEST]: ${prompt}`);
+        
+        // Simulating LLM call structure
+        const llmPayload = {
+            model: 'standard-v1',
+            messages: [{ role: 'user', content: prompt }]
+        };
+        
+        const response = await fetch(`${document.getElementById('apiEndpoint').value}/chat`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(llmPayload)
+        });
+        
+        const result = await response.json();
+        
+        // Add to output (simulated if no real connection)
+        const simResponse = result.choices?.[0]?.message?.content || 
+                           `Mock response: [Analysis of "${prompt}"]\n\nMarket analysis requires live data integration.`;
+                           
+        document.getElementById('llmOutput').textContent += `\nUser: ${prompt}\nAssistant: ${simResponse}\n---\n`;
+        logRequest(`[LLM RESPONSE]: ${simResponse.substring(0, 200)}...`);
+        
+    } catch (err) {
+        document.getElementById('llmOutput').textContent += `\nERROR: ${err.message}\n`;
+    }
+}
+
+function clearChat() {
+    document.getElementById('llmOutput').textContent = 'Waiting for input...\n';
+}
+
+// ==================== TRANSACTION BUILDER ====================
+function buildTransaction() {
+    const txData = {
+        from: document.getElementById('fromAddress').value,
+        to: document.getElementById('toAddress').value,
+        value: parseFloat(document.getElementById('amount').value) || 0,
+        gas: parseInt(document.getElementById('gasLimit').value),
+        gasPrice: `${parseInt(document.getElementById('gasPrice').value) * 1e9} wei`,
+        action: document.getElementById('txAction').value,
+        timestamp: new Date().toISOString(),
+        nonce: Math.floor(Math.random() * 1000000)
+    };
+    
+    document.getElementById('txOutput').textContent = JSON.stringify(txData, null, 2);
+    logRequest('[TX BUILT]' + JSON.stringify(txData));
+}
+
+function signAndBroadcast() {
+    const signed = { ...JSON.parse(document.getElementById('txOutput').textContent || '{}'), signature: '0x...' };
+    document.getElementById('txOutput').textContent = JSON.stringify(signed, null, 2);
+    logRequest('[TX SIGNED & READY FOR BROADCAST]');
+    alert('In production: This would connect to a wallet (MetaMask/WalletConnect)');
+}
+
+function simulateTx() {
+    const simulation = {
+        gasUsed: 21000,
+        success: true,
+        estimatedFee: '$' + ((21000 * 20 * 1e-9) * window.btcPrice || 0).toFixed(4)
+    };
+    document.getElementById('txOutput').textContent = JSON.stringify(simulation, null, 2);
+}
+
+// ==================== LOGGING UTILITIES ====================
+function logRequest(msg) {
+    apiHistory.unshift({ time: new Date().toISOString(), message: msg });
+    const output = document.getElementById('requestLog');
+    output.innerHTML = apiHistory.slice(0, 50).map((item, i) => 
+        `<span style="color:#888">${i+1}. ${item.time}</span>: ${item.message}<br>`
+    ).join('');
+}
+
+// ==================== INITIALIZATION ====================
+window.onload = async () => {
+    generateCurl();
+    await fetchCryptoPrices();
+};
+</script>
+</body>
+</html>
